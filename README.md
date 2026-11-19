@@ -97,7 +97,7 @@ You will need to manually synchronize the usage the library.
 
 - [Austin Morlan’s ECS design.](https://austinmorlan.com/posts/entity_component_system)
 - [EnTT library.](https://github.com/skypjack/entt)
-- [ECS faq.](Https://github.com/SanderMertens/ecs-faq)
+- [ECS faq.](https://github.com/SanderMertens/ecs-faq)
 
 ---
 
