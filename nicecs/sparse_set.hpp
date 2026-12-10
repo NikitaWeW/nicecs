@@ -74,7 +74,7 @@ private:
     std::vector<std::vector<index_type>> mSparse;
     std::uint32_t mPageSize = 256;
 
-    void setDenseIndex(sparse_type const &sparse, index_type index);
+    [[nodiscard]] index_type &lookupSparse(sparse_type const &sparse);
 public:
     /// @param capacity The optional capacity to reserve.
     /// @param pageSize Number of indices in one sparse page. Bigger page size reduces fragmentation but increases potential memory waste.
@@ -122,6 +122,9 @@ public:
     /// @param sparse The sparse index.
     /// @return The index of the element, null if container doesent contain @p sparse.
     index_type getDenseIndex(sparse_type const &sparse) const noexcept;
+
+    /// @brief Swap dense elements and their indicies.
+    void swap(index_type const &first, index_type const &second);
 
     /// @brief Check whether the sparse set contains an element at a given sparse index.
     /// @param sparse A sparse index.
@@ -245,7 +248,7 @@ constexpr auto SPARSE_SET_NULL = sparse_set<int>::null;
 } // namespace ecs
 
 template <typename dense_t, typename allocator_t>
-inline void ecs::sparse_set<dense_t, allocator_t>::setDenseIndex(sparse_type const &sparse, ecs::sparse_set<dense_t, allocator_t>::index_type index) {
+inline typename ecs::sparse_set<dense_t, allocator_t>::index_type &ecs::sparse_set<dense_t, allocator_t>::lookupSparse(sparse_type const &sparse) {
     ECS_PROFILE;
     auto pageIndex = sparse / mPageSize;
     if(pageIndex >= mSparse.size())
@@ -255,7 +258,7 @@ inline void ecs::sparse_set<dense_t, allocator_t>::setDenseIndex(sparse_type con
     if(page.empty())
         page = std::vector<index_type>(mPageSize, null);
 
-    page[sparse % mPageSize] = index;
+    return page[sparse % mPageSize];
 }
 template <typename dense_t, typename allocator_t>
 inline typename ecs::sparse_set<dense_t, allocator_t>::index_type
@@ -271,6 +274,16 @@ ecs::sparse_set<dense_t, allocator_t>::getDenseIndex(sparse_type const &sparse) 
 
     return page[sparse % mPageSize];
 }
+template <typename dense_t, typename allocator_t>
+inline void ecs::sparse_set<dense_t, allocator_t>::swap(index_type const &first, index_type const &second) {
+    ECS_PROFILE;
+    ECS_ASSERT(mDense.size() > first && mDense.size() > second, "Invalid dense index!");
+
+    std::swap(mDense[first], mDense[second]);
+    std::swap(lookupSparse(mDenseToSparse[first]), lookupSparse(mDenseToSparse[second]));
+    std::swap(mDenseToSparse[first], mDenseToSparse[second]);
+}
+
 template <typename dense_t, typename allocator_t>
 inline ecs::sparse_set<dense_t, allocator_t>::sparse_set(ecs::size_t capacity, std::uint32_t pageSize): mPageSize(pageSize) {
     ECS_PROFILE;
@@ -328,7 +341,7 @@ ecs::sparse_set<dense_t, allocator_t>::emplace(sparse_type const &sparse, Args &
         res = &mDense.emplace_back(std::forward<Args>(args)...);
 
     ecs::size_t index = mDense.size() - 1;
-    setDenseIndex(sparse, index);
+    lookupSparse(sparse) = index;
     mDenseToSparse.emplace_back(sparse);
 
     return *res;
@@ -343,13 +356,13 @@ inline void ecs::sparse_set<dense_t, allocator_t>::erase(sparse_type const &spar
 
     if(removedDenseIndex != lastDenseIndex) {
         sparse_type lastSparseIndex = mDenseToSparse[lastDenseIndex];
-        setDenseIndex(lastSparseIndex, removedDenseIndex);
+        lookupSparse(lastSparseIndex) = removedDenseIndex;
 
         mDenseToSparse[removedDenseIndex] = lastSparseIndex;
         mDense[removedDenseIndex] = std::move(mDense[lastDenseIndex]);
     }
 
-    setDenseIndex(sparse, null);
+    lookupSparse(sparse) = null;
 
     mDense.pop_back();
     mDenseToSparse.pop_back();
