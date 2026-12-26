@@ -148,6 +148,16 @@ TEST_CASE("Sparse set tests", "[ecs][ecs::sparse_set]") {
 
     auto it2 = s.begin() + 3;
     REQUIRE((it2 - s.begin()) == 3);
+
+    auto first = s.getDenseIndex(2);
+    auto second = s.getDenseIndex(6);
+    s.swap(first, second);
+    REQUIRE(s.get(2) == "Velocity");
+    REQUIRE(s.get(6) == "F");
+    REQUIRE(s.dense().at(first) == "F");
+    REQUIRE(s.dense().at(second) == "Velocity");
+    REQUIRE(s.getDenseIndex(2) == second);
+    REQUIRE(s.getDenseIndex(6) == first);
 }
 TEST_CASE("Emplacement of a aggregate type in the sparse set", "[ecs][ecs::sparse_set]") {
     ecs::sparse_set<Position> s;
