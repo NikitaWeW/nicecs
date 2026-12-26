@@ -110,7 +110,7 @@ TEST_CASE("Sparse set tests", "[ecs][ecs::sparse_set]") {
 
     {
         std::vector<std::string> seen;
-        for(auto it = s.pDense(); it != s.pDense() + s.size(); ++it) {
+        for(auto it = s.data(); it != s.data() + s.size(); ++it) {
             it->append(" Appended");
             seen.emplace_back(*it);
         }

@@ -149,7 +149,7 @@ public:
 
     /// @brief Get the pointer pointing to the beginning of the dense list.
     /// Useful for making changes to the entire set.
-    dense_type *pDense() noexcept;
+    dense_type *data() noexcept;
 
     /// @brief The cbegin of the sparse set.
     const_iterator begin() const noexcept;
@@ -447,7 +447,7 @@ inline ecs::size_t ecs::sparse_set<dense_t, allocator_t>::size() const noexcept 
     return mDense.size();
 }
 template <typename dense_t, typename allocator_t>
-inline dense_t *ecs::sparse_set<dense_t, allocator_t>::pDense() noexcept {
+inline dense_t *ecs::sparse_set<dense_t, allocator_t>::data() noexcept {
     return mDense.data();
 }
 template <typename It>
